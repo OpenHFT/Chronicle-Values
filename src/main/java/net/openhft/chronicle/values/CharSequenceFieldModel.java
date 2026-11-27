@@ -638,7 +638,8 @@ class CharSequenceFieldModel extends ScalarFieldModel {
                     .build();
             valueBuilder.typeBuilder.addField(field);
             MethodSpec.Builder constructorBuilder = valueBuilder.defaultConstructorBuilder();
-            constructorBuilder.beginControlFlow("for (int index = 0; index < $L; index++)");
+            constructorBuilder.beginControlFlow("for (int index = 0; index < $L; index++)",
+                    arrayFieldModel.array.length());
             {
                 constructorBuilder.addStatement("$N[index] = new $T($L)",
                         field, StringBuilder.class, maxUtf8Length.value());
@@ -820,18 +821,13 @@ class CharSequenceFieldModel extends ScalarFieldModel {
         }
 
         private void arrayElementCopyFromWithGetUsing(MethodSpec.Builder methodBuilder) {
-            if (getUsing.getReturnType() == void.class) {
-                if (!nullable()) {
-                    methodBuilder.addStatement("from.$N(index, $N)", getUsing.getName(), field);
-                } else {
+            if (nullable()) {
+                if (getUsing.getReturnType() == void.class)
                     throwNullableGetUsingVoidReturn();
-                }
+                methodBuilder.addStatement("$N[index] = from.$N(index, $N[index]) == null",
+                        isNull(), getUsing.getName(), field);
             } else {
-                String getUsingResult =
-                        format("from.%s(index, %s)", getUsing.getName(), field.name);
-                methodBuilder.addStatement("$T $N = $N",
-                        CharSequence.class, varName(), getUsingResult);
-                methodBuilder.addStatement("$N[index] = $N == null", isNull(), varName());
+                methodBuilder.addStatement("from.$N(index, $N[index])", getUsing.getName(), field);
             }
         }
 
@@ -881,7 +877,7 @@ class CharSequenceFieldModel extends ScalarFieldModel {
             } else {
                 methodBuilder.beginControlFlow("if (!bytes.readUtf8($N[index]))", field);
                 {
-                    methodBuilder.addStatement("throw new $T($S + index + $N)",
+                    methodBuilder.addStatement("throw new $T($S + index + $S)",
                             IllegalStateException.class, name + " at ", " shouldn't be null");
                 }
                 methodBuilder.endControlFlow();

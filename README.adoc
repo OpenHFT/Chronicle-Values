@@ -168,6 +168,7 @@ Works for primitives, enums, and `Date`.
 ===== getUsing
 `getUsingFieldName[At]([int index, ]Type using)`
 For `String`/`CharSequence`, `using` must be a `StringBuilder`.
+For nullable text, the method must return a value so it can report null. A void text getter requires a `@NotNull` field.
 For nested value interfaces, `using` is that interface.
 
 ==== Table of supported methods
