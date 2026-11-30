@@ -773,18 +773,12 @@ class CharSequenceFieldModel extends ScalarFieldModel {
         }
 
         private void copyFromWithGetUsing(MethodSpec.Builder methodBuilder) {
-            if (getUsing.getReturnType() == void.class) {
-                if (!nullable()) {
-                    methodBuilder.addStatement("from.$N($N)", getUsing.getName(), field);
-                } else {
+            if (nullable()) {
+                if (getUsing.getReturnType() == void.class)
                     throwNullableGetUsingVoidReturn();
-                }
+                methodBuilder.addStatement("$N = from.$N($N) == null", isNull(), getUsing.getName(), field);
             } else {
-                String getUsingResult =
-                        format("from.%s(%s)", getUsing.getName(), field.name);
-                methodBuilder.addStatement("$T $N = $N",
-                        CharSequence.class, varName(), getUsingResult);
-                methodBuilder.addStatement("$N = $N == null", isNull(), varName());
+                methodBuilder.addStatement("from.$N($N)", getUsing.getName(), field);
             }
         }
 
