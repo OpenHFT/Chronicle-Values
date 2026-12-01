@@ -340,12 +340,11 @@ public class ValueModel {
     }
 
     /**
-     * When {@code true} (set via {@code -Dchronicle.values.dumpCode=true}), the
+     * When {@code -Dchronicle.values.dumpSourceFiles=true} is set, the
      * generated heap/native Java source is written to disk and compiled from the
-     * file, so the generated code can be stepped through in a debugger. It is also
-     * enabled automatically when {@link Jvm#isDebug()} reports a debugger is attached.
+     * file, so the generated code can be stepped through in a debugger.
      */
-    static final String DUMP_CODE_PROPERTY = "chronicle.values.dumpCode";
+    static final String DUMP_SOURCE_FILES_PROPERTY = "chronicle.values.dumpSourceFiles";
 
     /**
      * Directory the generated source is dumped to when dumping is enabled. Defaults
@@ -366,7 +365,7 @@ public class ValueModel {
      */
     @Nullable
     static File generatedSourceDir() {
-        if (!Jvm.getBoolean(DUMP_CODE_PROPERTY) && !Jvm.isDebug())
+        if (!Jvm.getBoolean(DUMP_SOURCE_FILES_PROPERTY))
             return null;
         final String dir = System.getProperty(GENERATED_SOURCE_DIR_PROPERTY);
         return dir != null && !dir.isEmpty()

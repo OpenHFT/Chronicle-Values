@@ -4,6 +4,7 @@
 package net.openhft.chronicle.values;
 
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -30,11 +31,20 @@ public class DumpGeneratedSourceTest {
 
     private String savedDump;
     private String savedDir;
+    private String savedConsoleDump;
+
+    @Before
+    public void saveProperties() {
+        savedDump = System.getProperty(ValueModel.DUMP_SOURCE_FILES_PROPERTY);
+        savedDir = System.getProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY);
+        savedConsoleDump = System.getProperty("chronicle.values.dumpCode");
+    }
 
     @After
     public void restoreProperties() {
-        restore(ValueModel.DUMP_CODE_PROPERTY, savedDump);
+        restore(ValueModel.DUMP_SOURCE_FILES_PROPERTY, savedDump);
         restore(ValueModel.GENERATED_SOURCE_DIR_PROPERTY, savedDir);
+        restore("chronicle.values.dumpCode", savedConsoleDump);
     }
 
     private static void restore(String key, String value) {
@@ -46,29 +56,26 @@ public class DumpGeneratedSourceTest {
 
     @Test
     public void dumpingDisabledByDefault() {
-        savedDump = System.getProperty(ValueModel.DUMP_CODE_PROPERTY);
-        savedDir = System.getProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY);
-        System.clearProperty(ValueModel.DUMP_CODE_PROPERTY);
-        // Jvm.isDebug() is false under a normal test run, so no directory is used.
+        System.clearProperty(ValueModel.DUMP_SOURCE_FILES_PROPERTY);
+        System.setProperty("chronicle.values.dumpCode", "true");
+        System.setProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY, temporary.getRoot().getPath());
+        assertNull(ValueModel.generatedSourceDir());
+        System.setProperty(ValueModel.DUMP_SOURCE_FILES_PROPERTY, "false");
         assertNull(ValueModel.generatedSourceDir());
     }
 
     @Test
     public void generatedSourceDirHonoursConfiguredDirectory() {
-        savedDump = System.getProperty(ValueModel.DUMP_CODE_PROPERTY);
-        savedDir = System.getProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY);
-        System.setProperty(ValueModel.DUMP_CODE_PROPERTY, "true");
+        System.setProperty(ValueModel.DUMP_SOURCE_FILES_PROPERTY, "true");
         System.setProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY, "/tmp/some-dump-dir");
         assertEquals(new File("/tmp/some-dump-dir"), ValueModel.generatedSourceDir());
     }
 
     @Test
     public void generatedSourceIsWrittenToDiskWhenDumping() throws IOException {
-        savedDump = System.getProperty(ValueModel.DUMP_CODE_PROPERTY);
-        savedDir = System.getProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY);
 
         final Path dumpDir = temporary.newFolder("generated-source").toPath();
-        System.setProperty(ValueModel.DUMP_CODE_PROPERTY, "true");
+        System.setProperty(ValueModel.DUMP_SOURCE_FILES_PROPERTY, "true");
         System.setProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY, dumpDir.toString());
 
         // First use of DumpTestValue in this JVM: forces fresh generation via the
