@@ -89,22 +89,32 @@ public class ArrayFieldModel extends FieldModel {
      * The calculation honours element alignment and the declared
      * {@link Array#elementDontCrossAlignment() dont-cross} boundary. The
      * generated code relies on this value when computing element offsets.
+     *
+     * @throws IllegalStateException if the array needs more than
+     *                               {@link Integer#MAX_VALUE} bits
      */
     @Override
     int sizeInBits() {
         int elemSizeInBits = elemModel.sizeInBits();
         int elemBitExtent = elemBitExtent();
         int elemDontCrossBits = elemModel.dontCrossAlignmentInBits();
+        // long arithmetic cannot overflow here: every operand is a non-negative int
+        long length = array.length();
+        long sizeInBits;
         if (elemBitExtent <= elemDontCrossBits) {
             // A power of 2, for fast index computation
             int elemsInOneAlignment = 1 << Maths.intLog2(elemDontCrossBits / elemBitExtent);
-            return (array.length() / elemsInOneAlignment) * elemDontCrossBits +
-                    ((array.length() % elemsInOneAlignment) - 1) * elemBitExtent +
+            sizeInBits = (length / elemsInOneAlignment) * elemDontCrossBits +
+                    ((length % elemsInOneAlignment) - 1) * elemBitExtent +
                     elemSizeInBits;
         } else {
             assert elemDontCrossBits == Align.NO_ALIGNMENT : "" + elemDontCrossBits;
-            return elemBitExtent * (array.length() - 1) + elemSizeInBits;
+            sizeInBits = elemBitExtent * (length - 1) + elemSizeInBits;
         }
+        if (sizeInBits > Integer.MAX_VALUE)
+            throw new IllegalStateException(array + " needs " + sizeInBits +
+                    " bits, which exceeds Integer.MAX_VALUE bits, field " + name);
+        return (int) sizeInBits;
     }
 
     /**

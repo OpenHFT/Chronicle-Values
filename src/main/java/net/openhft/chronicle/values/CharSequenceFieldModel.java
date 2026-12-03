@@ -1013,13 +1013,20 @@ class CharSequenceFieldModel extends ScalarFieldModel {
     /**
      * Computes the storage size including the stop bit prefix used to encode
      * the UTF-8 length.
+     *
+     * @throws IllegalStateException if {@code @MaxUtf8Length} is missing, or the field needs more
+     *                               than {@link Integer#MAX_VALUE} bits
      */
     @Override
     int sizeInBits() {
         if (maxUtf8Length == null)
             throw new IllegalStateException("@MaxUtf8Length must be specified for a field " + name);
-        int sizeInBytes = BytesUtil.stopBitLength(maxUtf8Length.value()) + maxUtf8Length.value();
-        return sizeInBytes * 8;
+        long sizeInBits =
+                ((long) BytesUtil.stopBitLength(maxUtf8Length.value()) + maxUtf8Length.value()) * 8;
+        if (sizeInBits > Integer.MAX_VALUE)
+            throw new IllegalStateException(maxUtf8Length + " needs " + sizeInBits +
+                    " bits, which exceeds Integer.MAX_VALUE bits, field " + name);
+        return (int) sizeInBits;
     }
 
     @Override

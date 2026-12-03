@@ -82,6 +82,28 @@ public class ValueModel {
     }
 
     /**
+     * Returns {@code roundUp(bitOffset, alignmentInBits)}, rejecting a result above
+     * {@link Integer#MAX_VALUE} bits instead of letting it wrap.
+     */
+    private int checkedRoundUp(int bitOffset, int alignmentInBits, FieldModel field) {
+        long rounded = ((bitOffset + (long) alignmentInBits - 1) / alignmentInBits) * alignmentInBits;
+        return checkedBits(rounded, field);
+    }
+
+    /**
+     * Narrows a bit offset of this value's layout to {@code int}, rejecting a layout that needs
+     * more than {@link Integer#MAX_VALUE} bits.
+     */
+    private int checkedBits(long bits, FieldModel field) {
+        if (bits > Integer.MAX_VALUE) {
+            throw new IllegalStateException("Layout of " + valueType.getName() + " needs " + bits +
+                    " bits, which exceeds Integer.MAX_VALUE bits" +
+                    (field != null ? ", field " + field.name : ""));
+        }
+        return (int) bits;
+    }
+
+    /**
      * Returns a {@code ValueModel} for the given {@code valueType} if the latter is a value
      * interface. If {@code valueType} is a generated heap or native class the model of the
      * underlying interface is returned instead. Models are cached, so repeated calls for the same
@@ -199,11 +221,13 @@ public class ValueModel {
                 // Try to fill a hole first
                 for (BitRange hole : holes) {
                     int fieldStartInHole = roundUp(hole.from, fieldOffsetAlignment);
-                    int fieldEndInHole = fieldStartInHole + fieldSize;
-                    if ((fieldEndInHole < hole.to) &&
+                    // long sum: a huge field must not wrap to an end inside the hole
+                    long fieldEndInHoleL = (long) fieldStartInHole + fieldSize;
+                    if ((fieldEndInHoleL < hole.to) &&
                             dontCross(fieldStartInHole, fieldSize, fieldDontCrossAlignment)) {
                         fieldData.put(field, new FieldData(fieldStartInHole, fieldSize));
                         orderedFields.add(field);
+                        int fieldEndInHole = (int) fieldEndInHoleL;
                         fieldEnds.put(fieldEndInHole, field);
                         holes.remove(hole);
                         if (hole.from != fieldStartInHole)
@@ -214,15 +238,15 @@ public class ValueModel {
                     }
                 }
                 // Update watermark
-                int fieldStart = roundUp(watermark, fieldOffsetAlignment);
+                int fieldStart = checkedRoundUp(watermark, fieldOffsetAlignment, field);
                 if (!dontCross(fieldStart, fieldSize, fieldDontCrossAlignment)) {
                     assert fieldDontCrossAlignment != NO_ALIGNMENT;
-                    fieldStart = roundUp(watermark, fieldDontCrossAlignment);
+                    fieldStart = checkedRoundUp(watermark, fieldDontCrossAlignment, field);
                     assert dontCross(fieldStart, fieldSize, fieldDontCrossAlignment);
                 }
                 fieldData.put(field, new FieldData(fieldStart, fieldSize));
                 orderedFields.add(field);
-                int fieldEnd = fieldStart + fieldSize;
+                int fieldEnd = checkedBits((long) fieldStart + fieldSize, field);
                 fieldEnds.put(fieldEnd, field);
                 if (fieldStart > watermark)
                     holes.add(new BitRange(watermark, fieldStart));
@@ -237,7 +261,7 @@ public class ValueModel {
                 fieldData.get(fieldToExtend).bitExtent += hole.size();
             }
         }
-        int byteRoundedWatermark = roundUp(watermark, 8);
+        int byteRoundedWatermark = checkedRoundUp(watermark, 8, null);
         if (byteRoundedWatermark != watermark) {
             FieldModel lastField = fieldEnds.remove(watermark);
             assert lastField != null;
