@@ -38,8 +38,8 @@ final class Utils {
      * @param divisor  the alignment unit
      * @return the smallest multiple of {@code divisor} not less than {@code divident}
      */
-    public static int roundUp(int divident, int divisor) {
-        return ((divident + divisor - 1) / divisor) * divisor;
+    public static long roundUp(int divident, int divisor) {
+        return ((divident + (long) divisor - 1) / divisor) * divisor;
     }
 
     /**

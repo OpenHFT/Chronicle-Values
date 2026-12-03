@@ -86,8 +86,7 @@ public class ValueModel {
      * {@link Integer#MAX_VALUE} bits instead of letting it wrap.
      */
     private int checkedRoundUp(int bitOffset, int alignmentInBits, FieldModel field) {
-        long rounded = ((bitOffset + (long) alignmentInBits - 1) / alignmentInBits) * alignmentInBits;
-        return checkedBits(rounded, field);
+        return checkedBits(roundUp(bitOffset, alignmentInBits), field);
     }
 
     /**
@@ -178,7 +177,7 @@ public class ValueModel {
     }
 
     private static boolean dontCross(int from, int size, int alignment) {
-        return alignment == NO_ALIGNMENT || from / alignment == (from + size - 1) / alignment;
+        return alignment == NO_ALIGNMENT || from / alignment == (from + (long) size - 1) / alignment;
     }
 
     static String simpleName(Class<?> type) {
@@ -220,14 +219,13 @@ public class ValueModel {
                 int fieldSize = field.sizeInBits();
                 // Try to fill a hole first
                 for (BitRange hole : holes) {
-                    int fieldStartInHole = roundUp(hole.from, fieldOffsetAlignment);
-                    // long sum: a huge field must not wrap to an end inside the hole
-                    long fieldEndInHoleL = (long) fieldStartInHole + fieldSize;
-                    if ((fieldEndInHoleL < hole.to) &&
-                            dontCross(fieldStartInHole, fieldSize, fieldDontCrossAlignment)) {
+                    long alignedStart = roundUp(hole.from, fieldOffsetAlignment);
+                    long end = alignedStart + fieldSize;
+                    if (end < hole.to && dontCross((int) alignedStart, fieldSize, fieldDontCrossAlignment)) {
+                        int fieldStartInHole = (int) alignedStart;
                         fieldData.put(field, new FieldData(fieldStartInHole, fieldSize));
                         orderedFields.add(field);
-                        int fieldEndInHole = (int) fieldEndInHoleL;
+                        int fieldEndInHole = (int) end;
                         fieldEnds.put(fieldEndInHole, field);
                         holes.remove(hole);
                         if (hole.from != fieldStartInHole)

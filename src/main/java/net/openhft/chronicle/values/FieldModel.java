@@ -151,11 +151,18 @@ public abstract class FieldModel {
 
     final int offsetAlignmentInBits() {
         int offset = offsetAlignmentInBytes();
-        return offset > 0 ? offset * 8 : 1;
+        return offset > 0 ? alignmentInBits(offset) : 1;
     }
 
     final int dontCrossAlignmentInBits() {
-        return dontCrossAlignmentInBytes() * 8;
+        return alignmentInBits(dontCrossAlignmentInBytes());
+    }
+
+    private int alignmentInBits(int bytes) {
+        if (bytes > Integer.MAX_VALUE / 8)
+            throw new IllegalStateException("Alignment of " + bytes
+                    + " bytes exceeds Integer.MAX_VALUE bits, field " + name);
+        return bytes * 8;
     }
 
     /**

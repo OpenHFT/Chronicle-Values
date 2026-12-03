@@ -58,6 +58,69 @@ public class FieldSizeOverflowTest extends ValuesTestCommon {
         long getXAt(int index);
     }
 
+    interface LargestWholeBytes {
+        @Array(length = Integer.MAX_VALUE / 8, elementDontCrossAlignment = Align.NO_ALIGNMENT)
+        void setXAt(int index, byte x);
+
+        byte getXAt(int index);
+    }
+
+    interface OneByteTooMany {
+        @Array(length = Integer.MAX_VALUE / 8 + 1, elementDontCrossAlignment = Align.NO_ALIGNMENT)
+        void setXAt(int index, byte x);
+
+        byte getXAt(int index);
+    }
+
+    interface UnrepresentableFieldAlignment {
+        @Align(offset = 1 << 29, dontCross = Align.NO_ALIGNMENT)
+        void setX(byte x);
+
+        byte getX();
+    }
+
+    interface AlignmentHole {
+        @Array(length = 175 << 20)
+        void setPrefixAt(int index, byte value);
+
+        byte getPrefixAt(int index);
+
+        @Group(1)
+        @Align(offset = 96 << 20, dontCross = Align.NO_ALIGNMENT)
+        void setA(byte value);
+
+        byte getA();
+
+        @Group(1)
+        @Align(offset = 88 << 20, dontCross = Align.NO_ALIGNMENT)
+        void setB(byte value);
+
+        byte getB();
+    }
+
+    @Test
+    public void alignedFieldFitsInAnEarlierGap() {
+        ValueModel model = ValueModel.acquire(AlignmentHole.class);
+        FieldModel b = model.fields().filter(field -> "b".equals(field.name())).findFirst().get();
+        assertEquals((176 << 20) * 8, model.fieldBitOffset(b));
+        assertEquals((192 << 20) + 1, model.sizeInBytes());
+    }
+
+    @Test
+    public void largestWholeByteLayoutFits() {
+        assertEquals(Integer.MAX_VALUE / 8, ValueModel.acquire(LargestWholeBytes.class).sizeInBytes());
+    }
+
+    @Test
+    public void oneMoreUnpaddedByteExceedsLayout() {
+        assertRejected(OneByteTooMany.class, "field x");
+    }
+
+    @Test
+    public void oversizedAlignmentIdentifiesField() {
+        assertRejected(UnrepresentableFieldAlignment.class, "field x");
+    }
+
     private static void assertRejected(Class<?> valueType, String field) {
         try {
             ValueModel model = ValueModel.acquire(valueType);

@@ -98,7 +98,6 @@ public class ArrayFieldModel extends FieldModel {
         int elemSizeInBits = elemModel.sizeInBits();
         int elemBitExtent = elemBitExtent();
         int elemDontCrossBits = elemModel.dontCrossAlignmentInBits();
-        // long arithmetic cannot overflow here: every operand is a non-negative int
         long length = array.length();
         long sizeInBits;
         if (elemBitExtent <= elemDontCrossBits) {
@@ -123,7 +122,10 @@ public class ArrayFieldModel extends FieldModel {
      * boundary compatible with the element model.
      */
     int elemBitExtent() {
-        return roundUp(elemModel.sizeInBits(), elemModel.offsetAlignmentInBits());
+        long stride = roundUp(elemModel.sizeInBits(), elemModel.offsetAlignmentInBits());
+        if (stride > Integer.MAX_VALUE)
+            throw new IllegalStateException("Element stride exceeds Integer.MAX_VALUE bits, field " + name);
+        return (int) stride;
     }
 
     /**
