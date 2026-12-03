@@ -3,6 +3,7 @@
  */
 package net.openhft.chronicle.values;
 
+import com.squareup.javapoet.CodeBlock;
 import com.squareup.javapoet.MethodSpec;
 
 /**
@@ -11,7 +12,7 @@ import com.squareup.javapoet.MethodSpec;
  * <ul>
  * <li>a non-atomic variant that reads the current value, adds the supplied
  * argument and stores the result</li>
- * <li>an atomic variant backed by {@code Unsafe.getAndAddX}</li>
+ * <li>an atomic variant that stores the result at the declared field width</li>
  * </ul>
  */
 class NumberHeapMemberGenerator extends PrimitiveBackedHeapMemberGenerator {
@@ -63,11 +64,16 @@ class NumberHeapMemberGenerator extends PrimitiveBackedHeapMemberGenerator {
     }
 
     /**
-     * Generates an atomic add method backed by {@code Unsafe.getAndAddX}. The
+     * Generates an atomic add method with the declared field width. The
      * method body returns the value after the addition has been applied.
      */
     @Override
     public void generateAddAtomic(ValueBuilder valueBuilder, MethodSpec.Builder methodBuilder) {
+        if (fieldType() != fieldModel.type) {
+            generateNarrowAtomicAdd(valueBuilder, methodBuilder, CodeBlock.of("this"),
+                    CodeBlock.of("$N", fieldOffset(valueBuilder)));
+            return;
+        }
         methodBuilder.addStatement("return " +
                         wrap(valueBuilder, methodBuilder, "$N.$N(this, $N, addition) + addition"),
                 valueBuilder.unsafe(), getAndAdd(), fieldOffset(valueBuilder));
@@ -79,10 +85,31 @@ class NumberHeapMemberGenerator extends PrimitiveBackedHeapMemberGenerator {
             MethodSpec.Builder methodBuilder) {
         arrayFieldModel.checkBounds(methodBuilder);
         Class<?> type = Utils.UNSAFE_CLASS;
+        if (fieldType() != fieldModel.type) {
+            generateNarrowAtomicAdd(valueBuilder, methodBuilder, CodeBlock.of("$N", field),
+                    CodeBlock.of("(long) $T.$N + index * (long) $T.$N",
+                            type, arrayBase(), type, arrayScale()));
+            return;
+        }
         methodBuilder.addStatement(
                 "return " + wrap(valueBuilder, methodBuilder, "$N.$N($N, (long) $T.$N + " +
                         "(index * (long) $T.$N), addition) + addition"),
                 valueBuilder.unsafe(), getAndAdd(), field, type, arrayBase(),
                 type, arrayScale());
+    }
+
+    /**
+     * Small integral fields use int storage for CAS. Narrow before publishing so
+     * a subsequent compareAndSwap against the value returned by the getter succeeds.
+     */
+    private void generateNarrowAtomicAdd(ValueBuilder builder, MethodSpec.Builder method,
+                                         CodeBlock target, CodeBlock offset) {
+        method.beginControlFlow("while (true)");
+        method.addStatement("int previous = $N.getIntVolatile($L, $L)", builder.unsafe(), target, offset);
+        method.addStatement("$T next = ($T) (previous + addition)", fieldModel.type, fieldModel.type);
+        method.beginControlFlow("if ($N.compareAndSwapInt($L, $L, previous, next))", builder.unsafe(), target, offset);
+        method.addStatement("return next");
+        method.endControlFlow();
+        method.endControlFlow();
     }
 }
