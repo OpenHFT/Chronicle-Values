@@ -91,6 +91,13 @@ interface Circle {
 ----
 (Self-references are forbidden.)
 
+A native getter for a nested value reuses a view for that field on the enclosing instance.
+A getter for a field set with `@Pointer` also reuses a view. A later getter call can point the same Java object at another target.
+Copy a value you need to retain before making another call or handing it to another thread.
+Calling the getter after rebinding the enclosing value, or selecting another array element, can rebind a previously returned view.
+To retain a snapshot, pass a heap value to the corresponding `getUsing` accessor.
+Passing a new native reference instead binds that reference to the same storage. Keep the backing storage alive while using the view.
+
 ===== Any Java enum type
 [source,java]
 ----
@@ -106,6 +113,9 @@ The `Enums` helper obtains this array via reflection from `EnumSet.getUniverse(C
 Caching the array lets the marshalling code translate ordinals without calling `values()` on every access.
 
 ===== java.util.Date
+
+A native getter constructs a new `Date` from the stored milliseconds.
+After changing the returned object, call the setter to update the native field.
 
 ===== Array fields
 Use the `-At` suffix and make the first parameter `int index`:
@@ -182,6 +192,12 @@ For nested value interfaces, `using` is that interface.
 |  |  |  | &#x2713; | &#x2713; |  |
 |===
 
+For scalar integer fields, native class generation supports atomic add and compare-and-swap on a byte-aligned, full-range `int` or `long`.
+Native generation does not support an unranged `short` or a range-restricted `int` for either operation.
+
+Adding a volatile or ordered setter can widen a packed native field and move later fields.
+Check the resulting layout before using the new interface to read persisted data.
+
 === Field configuration via annotations
 
 ==== Field ordering in flyweight layout
@@ -228,7 +244,14 @@ interface Transaction {
 }
 ----
 
+A plain setter for a packed native field may read and rewrite a word shared with a neighbouring field.
+If different threads write those fields, guard their writes with the same lock.
+
 ==== Field alignment
+The alignment in `@Align` is measured from the start of the value.
+Align the base offset of the instance when binding it to a store.
+`ValueModel.recommendedOffsetAlignment()` gives the recommended alignment in bytes.
+
 Ensure a field does not cross a cache-line boundary, for example:
 
 [source,java]
