@@ -1,8 +1,13 @@
 /*
- * Copyright 2013-2026 chronicle.software; SPDX-License-Identifier: Apache-2.0
+ * Copyright 2013-2025 chronicle.software; SPDX-License-Identifier: Apache-2.0
  */
 package net.openhft.chronicle.values;
 
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -58,6 +63,31 @@ public class HeapSmallAtomicAddTest extends ValuesTestCommon {
         assertTrue(counters.compareAndSwapCountAt(1, Short.MIN_VALUE, (short) 4));
         assertEquals(17, counters.getCountAt(0));
         assertEquals(4, counters.getCountAt(1));
+    }
+
+    @Test
+    public void concurrentAddsAreAllRepresentedAcrossTheShortBoundary() throws Exception {
+        ShortCounter value = Values.newHeapInstance(ShortCounter.class);
+        value.setCount((short) 32000);
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService workers = Executors.newFixedThreadPool(2);
+        try {
+            Callable<Void> increment = () -> {
+                start.await();
+                for (int i = 0; i < 2000; i++)
+                    value.addAtomicCount((short) 1);
+                return null;
+            };
+            Future<Void> first = workers.submit(increment);
+            Future<Void> second = workers.submit(increment);
+            start.countDown();
+            first.get();
+            second.get();
+            assertEquals((short) 36000, value.getCount());
+            assertTrue(value.compareAndSwapCount((short) 36000, (short) 0));
+        } finally {
+            workers.shutdownNow();
+        }
     }
 
     @Test
