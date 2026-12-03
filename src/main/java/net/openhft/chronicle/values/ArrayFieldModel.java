@@ -75,6 +75,10 @@ public class ArrayFieldModel extends FieldModel {
             }
             if (array.length() <= 1)
                 throw new IllegalStateException(array + ": length should be > 1, field " + name);
+            checkAlignmentNotBelowDefault("@Array elementOffsetAlignment",
+                    array.elementOffsetAlignment());
+            checkAlignmentNotBelowDefault("@Array elementDontCrossAlignment",
+                    array.elementDontCrossAlignment());
             this.array = array;
             int elementOffsetAlignment = array.elementOffsetAlignment();
             if (elementOffsetAlignment == Align.DEFAULT && !(elemModel instanceof ValueFieldModel))

@@ -32,7 +32,7 @@ public @interface Align {
      * Rules used when explicit alignment is not provided:
      * <ul>
      * <li>For integer or floating point primitives {@link #dontCross()} defaults to a power
-     * of two large enough for the size of the field, while {@link #offset()} is 1 byte.</li>
+     * of two large enough for the size of the field, and so does {@link #offset()}.</li>
      * <li>For another value interface the {@link #offset()} default comes from
      * {@link ValueModel#recommendedOffsetAlignment()} and {@code dontCross} defaults to
      * {@link #NO_ALIGNMENT}.</li>
@@ -57,12 +57,16 @@ public @interface Align {
      * @return alignment in bytes for the field start. {@link #DEFAULT} applies
      * the type-specific rule. If the resolved value or the explicit value is
      * {@link #NO_ALIGNMENT} the generator does not check the start offset.
+     * Values less than {@code -1} are not allowed.
      */
     int offset() default DEFAULT;
 
     /**
      * @return boundary in bytes that the field should not cross. {@link #DEFAULT}
      * follows the type rule. {@link #NO_ALIGNMENT} disables this check.
+     * A positive boundary must be at least the size of the field. When the
+     * resolved {@link #offset()} is positive, it must divide this boundary. Values less than {@code -1} are not
+     * allowed.
      */
     int dontCross() default DEFAULT;
 }
