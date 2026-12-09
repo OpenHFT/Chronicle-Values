@@ -194,6 +194,44 @@
 
     <profiles>
         <profile>
+            <id>default-compiler-version</id>
+            <activation>
+                <property>
+                    <name>!chronicle.pr.dependencies</name>
+                </property>
+            </activation>
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>net.openhft</groupId>
+                        <artifactId>compiler</artifactId>
+                        <!-- JRC #189 closes generated-source streams before fixture cleanup. -->
+                        <version>2026.3-SNAPSHOT</version>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+        </profile>
+        <profile>
+            <id>pr-dependencies</id>
+            <activation>
+                <property>
+                    <name>chronicle.pr.dependencies</name>
+                </property>
+            </activation>
+            <!-- The selected BOM can retain a qualified compiler from an earlier producer set. -->
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>net.openhft</groupId>
+                        <artifactId>chronicle-bom</artifactId>
+                        <version>${chronicle.pr.dependencies}</version>
+                        <type>pom</type>
+                        <scope>import</scope>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+        </profile>
+        <profile>
             <id>pre-java9</id>
             <activation>
                 <jdk>1.8</jdk>
