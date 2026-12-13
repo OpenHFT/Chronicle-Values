@@ -119,6 +119,7 @@ public class NativeBytesStoreBoundsTest extends ValuesTestCommon {
                 chunk.release(owner);
             }
         } finally {
+            net.openhft.chronicle.core.io.BackgroundResourceReleaser.releasePendingResources();
             Files.deleteIfExists(file);
         }
     }
