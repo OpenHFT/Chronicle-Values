@@ -22,5 +22,15 @@ NOTE: Boolean properties are read via `Jvm.getBoolean` and follow the usual Chro
 | `false`
 | When enabled, prints the generated Java source for native and heap implementations of value interfaces to standard output during code generation. Intended for debugging generator behaviour and not for normal production use.
 | Used in `Generators.generateNativeClass` and `Generators.generateHeapClass` (`boolean`)
+
+| `chronicle.values.dumpSourceFiles`
+| `false`
+| Write generated heap and native Java source files for debugging. Set this before the first model is created. Attaching a debugger and enabling console output leave file dumping off.
+| `ValueModel.DUMP_SOURCE_FILES_PROPERTY` (boolean)
+
+| `chronicle.values.generatedSourceDir`
+| `<target>/generated-sources`
+| Directory to use when source file dumping is enabled.
+| `ValueModel.GENERATED_SOURCE_DIR_PROPERTY` (String)
 |===
 
