@@ -24,7 +24,7 @@ class ObjectHeapMemberGenerator extends HeapMemberGenerator {
      */
     @Override
     String putVolatile() {
-        return "putVolatileObject";
+        return "putObjectVolatile";
     }
 
     /**
