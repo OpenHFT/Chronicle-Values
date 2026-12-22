@@ -39,7 +39,7 @@ public @interface Array {
 
     /**
      * Specifies boundary which elements' bytes shouldn't cross, see {@link Align#dontCross()}.
-     * Default is {@link Align#NO_ALIGNMENT}.
+     * Default is {@link Align#NO_ALIGNMENT}. Values less than {@code -1} are not allowed.
      */
     int elementDontCrossAlignment() default Align.NO_ALIGNMENT;
 }
