@@ -9,6 +9,8 @@ import net.openhft.chronicle.core.Jvm;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.nio.BufferOverflowException;
+import java.nio.BufferUnderflowException;
 import java.util.List;
 
 import static java.lang.String.format;
@@ -82,9 +84,14 @@ final class Generators {
                             IllegalArgumentException.class,
                             format("Constant size is %d, given length is ", model.sizeInBytes()))
                     .endControlFlow()
+                    .beginControlFlow("if (offset < bytesStore.start())")
+                    .addStatement("throw new $T()", BufferUnderflowException.class)
+                    .endControlFlow()
+                    // Subtract the validated length to avoid overflow at large offsets.
+                    .beginControlFlow("if (offset > bytesStore.capacity() - length)")
+                    .addStatement("throw new $T()", BufferOverflowException.class)
+                    .endControlFlow()
                     .addStatement("this.bs = bytesStore")
-                    .addStatement("    if (offset + length > bytesStore.capacity())\n" +
-                            "        throw new AssertionError()")
                     .addStatement("this.offset = offset")
                     .build();
         } catch (NoSuchMethodException e) {
