@@ -8,6 +8,7 @@ import net.openhft.chronicle.bytes.BytesStore;
 import net.openhft.chronicle.bytes.MappedBytesStore;
 import net.openhft.chronicle.bytes.MappedFile;
 import net.openhft.chronicle.core.OS;
+import net.openhft.chronicle.core.io.BackgroundResourceReleaser;
 import net.openhft.chronicle.core.io.ReferenceOwner;
 import org.junit.After;
 import org.junit.Before;
@@ -119,6 +120,7 @@ public class NativeBytesStoreBoundsTest extends ValuesTestCommon {
                 chunk.release(owner);
             }
         } finally {
+            BackgroundResourceReleaser.releasePendingResources();
             Files.deleteIfExists(file);
         }
     }
