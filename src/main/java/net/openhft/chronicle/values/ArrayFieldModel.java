@@ -54,6 +54,12 @@ public class ArrayFieldModel extends FieldModel {
         this.elemModel = Objects.requireNonNull(elemModel);
     }
 
+    @Override
+    void addTypeInfo(Method method, MethodTemplate template) {
+        // The element model has already resolved the accessor types, including getUsing.
+        type = elemModel.type;
+    }
+
     /**
      * Extracts {@link Array} metadata from the interface method and applies the
      * declared alignment to the element model. The method guards against

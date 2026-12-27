@@ -225,7 +225,7 @@ class EnumFieldModel extends IntegerBackedFieldModel {
             void generateArrayElementWriteMarshallable(
                     ArrayFieldModel arrayFieldModel, ValueBuilder valueBuilder,
                     MethodSpec.Builder methodBuilder) {
-                methodBuilder.addStatement("bytes.writeStopBit($N))",
+                methodBuilder.addStatement("bytes.writeStopBit($N)",
                         toOrdinalOrMinusOne(fieldName() + "[index]"));
             }
 

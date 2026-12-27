@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.function.Function;
 
 import static java.lang.String.format;
@@ -326,10 +327,10 @@ class IntegerFieldModel extends PrimitiveFieldModel {
 
         if (lowMaskBits > 0 || highMaskBits > 0) {
             if (lowMaskBits > 0)
-                read = format("%s >> %d", read, lowMaskBits);
+                read = format(Locale.ROOT, "%s >> %d", read, lowMaskBits);
             if (highMaskBits > 0) {
                 String l = bitsToRead == 64 ? "L" : "";
-                read = format("(%s) & ((1%s << %d) - 1)", read, l, fieldBits);
+                read = format(Locale.ROOT, "(%s) & ((1%s << %d) - 1)", read, l, fieldBits);
                 readMin = 0;
                 readMax = (1L << fieldBits) - 1;
             }
@@ -393,7 +394,7 @@ class IntegerFieldModel extends PrimitiveFieldModel {
         int elemBitExtent = arrayFieldModel.elemBitExtent();
         if (elemBitExtent % 8 == 0) {
             genVerifiedElementOffset(arrayFieldModel, methodBuilder);
-            String readOffset = format("offset + %d + elementOffset", arrayByteOffset);
+            String readOffset = format(Locale.ROOT, "offset + %d + elementOffset", arrayByteOffset);
             return genGet(0, elemBitExtent, readOffset, accessType);
         } else {
             throw new UnsupportedOperationException("not implemented yet");
@@ -497,7 +498,7 @@ class IntegerFieldModel extends PrimitiveFieldModel {
         int elemBitExtent = arrayFieldModel.elemBitExtent();
         if (elemBitExtent % 8 == 0) {
             genVerifiedElementOffset(arrayFieldModel, methodBuilder);
-            String ioOffset = format("offset + %d + elementOffset", arrayByteOffset);
+            String ioOffset = format(Locale.ROOT, "offset + %d + elementOffset", arrayByteOffset);
             genSet(methodBuilder, 0, elemBitExtent, ioOffset, accessType, valueToWrite);
         } else {
             throw new UnsupportedOperationException("not implemented yet");

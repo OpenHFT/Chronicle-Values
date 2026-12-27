@@ -145,7 +145,7 @@ class FloatingFieldModel extends PrimitiveFieldModel {
                 MethodSpec.Builder methodBuilder) {
             arrayFieldModel.checkBounds(methodBuilder);
             methodBuilder.addStatement(
-                    "return bs.writeAndGet$NNotAtomic(offset + $L + $N, addition)",
+                    "return bs.addAndGet$NNotAtomic(offset + $L + $N, addition)",
                     capTypeName(), arrayFieldModel.verifiedByteOffset(valueBuilder), scaledIndex());
         }
 
