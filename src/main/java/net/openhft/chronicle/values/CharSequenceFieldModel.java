@@ -638,7 +638,8 @@ class CharSequenceFieldModel extends ScalarFieldModel {
                     .build();
             valueBuilder.typeBuilder.addField(field);
             MethodSpec.Builder constructorBuilder = valueBuilder.defaultConstructorBuilder();
-            constructorBuilder.beginControlFlow("for (int index = 0; index < $L; index++)");
+            constructorBuilder.beginControlFlow("for (int index = 0; index < $L; index++)",
+                    arrayFieldModel.array.length());
             {
                 constructorBuilder.addStatement("$N[index] = new $T($L)",
                         field, StringBuilder.class, maxUtf8Length.value());
@@ -674,12 +675,18 @@ class CharSequenceFieldModel extends ScalarFieldModel {
             }
         }
 
+        private void copyText(MethodSpec.Builder methodBuilder, String destination, String source) {
+            methodBuilder.beginControlFlow("if ($L != $L)", destination, source);
+            methodBuilder.addStatement("$L.setLength(0)", destination);
+            methodBuilder.addStatement("$L.append($L)", destination, source);
+            methodBuilder.endControlFlow();
+        }
+
         @Override
         public void generateGetUsing(ValueBuilder valueBuilder, MethodSpec.Builder methodBuilder) {
             if (nullable())
                 methodBuilder.beginControlFlow("if (!$N)", isNull());
-            methodBuilder.addStatement("$N.setLength(0)", usingName());
-            methodBuilder.addStatement("$N.append($N)", usingName(), field);
+            copyText(methodBuilder, usingName(), field.name);
             returnNotNullGetUsing(methodBuilder);
             if (nullable())
                 nullGetBranch(methodBuilder, getUsing);
@@ -691,8 +698,7 @@ class CharSequenceFieldModel extends ScalarFieldModel {
                 MethodSpec.Builder methodBuilder) {
             if (nullable())
                 methodBuilder.beginControlFlow("if (!$N[index])", isNull());
-            methodBuilder.addStatement("$N.setLength(0)", usingName());
-            methodBuilder.addStatement("$N.append($N[index])", usingName(), field);
+            copyText(methodBuilder, usingName(), field.name + "[index]");
             returnNotNullGetUsing(methodBuilder);
             if (nullable())
                 nullGetBranch(methodBuilder, arrayFieldModel.getUsing);
@@ -705,8 +711,7 @@ class CharSequenceFieldModel extends ScalarFieldModel {
                 methodBuilder.beginControlFlow("if ($N != null)", varName());
                 {
                     methodBuilder.addStatement("$N = false", isNull());
-                    methodBuilder.addStatement("$N.setLength(0)", field);
-                    methodBuilder.addStatement("$N.append($N)", field, varName());
+                    copyText(methodBuilder, field.name, varName());
                 }
                 methodBuilder.nextControlFlow("else");
                 {
@@ -714,8 +719,7 @@ class CharSequenceFieldModel extends ScalarFieldModel {
                 }
                 methodBuilder.endControlFlow();
             } else {
-                methodBuilder.addStatement("$N.setLength(0)", field);
-                methodBuilder.addStatement("$N.append($N)", field, varName());
+                copyText(methodBuilder, field.name, varName());
             }
         }
 
@@ -728,8 +732,7 @@ class CharSequenceFieldModel extends ScalarFieldModel {
                 methodBuilder.beginControlFlow("if ($N != null)", varName());
                 {
                     methodBuilder.addStatement("$N[index] = false", isNull());
-                    methodBuilder.addStatement("$N[index].setLength(0)", field);
-                    methodBuilder.addStatement("$N[index].append($N)", field, varName());
+                    copyText(methodBuilder, field.name + "[index]", varName());
                 }
                 methodBuilder.nextControlFlow("else");
                 {
@@ -737,8 +740,7 @@ class CharSequenceFieldModel extends ScalarFieldModel {
                 }
                 methodBuilder.endControlFlow();
             } else {
-                methodBuilder.addStatement("$N[index].setLength(0)", field);
-                methodBuilder.addStatement("$N[index].append($N)", field, varName());
+                copyText(methodBuilder, field.name + "[index]", varName());
             }
         }
 
@@ -771,18 +773,12 @@ class CharSequenceFieldModel extends ScalarFieldModel {
         }
 
         private void copyFromWithGetUsing(MethodSpec.Builder methodBuilder) {
-            if (getUsing.getReturnType() == void.class) {
-                if (!nullable()) {
-                    methodBuilder.addStatement("from.$N($N)", getUsing.getName(), field);
-                } else {
+            if (nullable()) {
+                if (getUsing.getReturnType() == void.class)
                     throwNullableGetUsingVoidReturn();
-                }
+                methodBuilder.addStatement("$N = from.$N($N) == null", isNull(), getUsing.getName(), field);
             } else {
-                String getUsingResult =
-                        format("from.%s(%s)", getUsing.getName(), field.name);
-                methodBuilder.addStatement("$T $N = $N",
-                        CharSequence.class, varName(), getUsingResult);
-                methodBuilder.addStatement("$N = $N == null", isNull(), varName());
+                methodBuilder.addStatement("from.$N($N)", getUsing.getName(), field);
             }
         }
 
@@ -819,18 +815,13 @@ class CharSequenceFieldModel extends ScalarFieldModel {
         }
 
         private void arrayElementCopyFromWithGetUsing(MethodSpec.Builder methodBuilder) {
-            if (getUsing.getReturnType() == void.class) {
-                if (!nullable()) {
-                    methodBuilder.addStatement("from.$N(index, $N)", getUsing.getName(), field);
-                } else {
+            if (nullable()) {
+                if (getUsing.getReturnType() == void.class)
                     throwNullableGetUsingVoidReturn();
-                }
+                methodBuilder.addStatement("$N[index] = from.$N(index, $N[index]) == null",
+                        isNull(), getUsing.getName(), field);
             } else {
-                String getUsingResult =
-                        format("from.%s(index, %s)", getUsing.getName(), field.name);
-                methodBuilder.addStatement("$T $N = $N",
-                        CharSequence.class, varName(), getUsingResult);
-                methodBuilder.addStatement("$N[index] = $N == null", isNull(), varName());
+                methodBuilder.addStatement("from.$N(index, $N[index])", getUsing.getName(), field);
             }
         }
 
@@ -880,7 +871,7 @@ class CharSequenceFieldModel extends ScalarFieldModel {
             } else {
                 methodBuilder.beginControlFlow("if (!bytes.readUtf8($N[index]))", field);
                 {
-                    methodBuilder.addStatement("throw new $T($S + index + $N)",
+                    methodBuilder.addStatement("throw new $T($S + index + $S)",
                             IllegalStateException.class, name + " at ", " shouldn't be null");
                 }
                 methodBuilder.endControlFlow();
