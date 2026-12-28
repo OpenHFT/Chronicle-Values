@@ -39,7 +39,7 @@ class ValueFieldModel extends ScalarFieldModel {
      */
     @Override
     int sizeInBits() {
-        return valueModel().sizeInBytes() * 8;
+        return Math.multiplyExact(valueModel().sizeInBytes(), Byte.SIZE);
     }
 
     /**
