@@ -26,6 +26,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jacoco.line.coverage>0.6</jacoco.line.coverage>
         <jacoco.branch.coverage>0.5</jacoco.branch.coverage>
+        <compiler.version>2026.3-SNAPSHOT</compiler.version>
     </properties>
 
     <dependencyManagement>
@@ -297,6 +298,19 @@
         </profile>
 
         <profile>
+            <id>build-all-compiler</id>
+            <activation>
+                <property>
+                    <name>build-all</name>
+                    <value>true</value>
+                </property>
+            </activation>
+            <properties>
+                <!-- Build All installs Java-Runtime-Compiler from the aggregate checkout. -->
+                <compiler.version>2026.4-SNAPSHOT</compiler.version>
+            </properties>
+        </profile>
+        <profile>
             <id>default-compiler-version</id>
             <activation>
                 <property>
@@ -309,7 +323,7 @@
                         <groupId>net.openhft</groupId>
                         <artifactId>compiler</artifactId>
                         <!-- JRC #189 closes generated-source streams before fixture cleanup. -->
-                        <version>2026.3-SNAPSHOT</version>
+                        <version>${compiler.version}</version>
                     </dependency>
                 </dependencies>
             </dependencyManagement>
