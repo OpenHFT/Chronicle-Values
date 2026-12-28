@@ -18,6 +18,8 @@ import static java.lang.annotation.RetentionPolicy.RUNTIME;
  * void link(@Pointer OtherValue v);
  * }</pre>
  * The generator stores v's address as a long.
+ * Keep the target's backing storage alive while another value can access it
+ * through this pointer. A getter reuses its view and can rebind it on its next call. Storing or retrieving the address does not reserve the storage.
  */
 @Target(PARAMETER)
 @Retention(RUNTIME)

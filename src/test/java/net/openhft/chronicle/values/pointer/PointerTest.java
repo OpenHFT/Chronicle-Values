@@ -48,13 +48,15 @@ public class PointerTest extends ValuesTestCommon {
         // checks that heap object doesn't simply store reference to an object, only address
         assertNotSame(heapPointing.getPoint(), pointedFoo);
         assertNotSame(heapPointing.getVolatilePoint(), pointedFoo);
-        assertEquals(fooAddress, heapPointing.getPoint().address());
+        PointedInterface borrowed = heapPointing.getPoint();
+        assertEquals(fooAddress, borrowed.address());
         assertEquals(fooAddress, heapPointing.getVolatilePoint().address());
 
         // check setVolatile
         heapPointing.setVolatilePoint(pointedBar);
         assertNotSame(heapPointing.getPoint(), pointedBar);
-        assertEquals(barAddress, heapPointing.getPoint().address());
+        assertSame(borrowed, heapPointing.getPoint());
+        assertEquals(barAddress, borrowed.address());
 
         // check setOrdered
         heapPointing.setOrderedPoint(pointedFoo);
