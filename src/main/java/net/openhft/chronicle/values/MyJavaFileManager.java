@@ -13,10 +13,11 @@ import net.openhft.chronicle.core.io.ThreadingIllegalStateException;
 import javax.tools.JavaFileObject;
 import javax.tools.JavaFileObject.Kind;
 import javax.tools.StandardJavaFileManager;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.lang.reflect.Type;
-import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URL;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -136,8 +137,12 @@ public class MyJavaFileManager extends net.openhft.compiler.MyJavaFileManager {
         try {
             String className = c.getName();
             int lastDotIndex = className.lastIndexOf('.');
-            URI uri = c.getResource(className.substring(lastDotIndex + 1) + ".class").toURI();
-            return new SimpleURIClassObject(uri, c);
+            URL resource = c.getResource(className.substring(lastDotIndex + 1) + ".class");
+            if (resource == null)
+                throw new ImplGenerationFailedException(new FileNotFoundException(
+                        "Value compilation requires the defining class loader to expose "
+                                + className.replace('.', '/') + ".class for " + className));
+            return new SimpleURIClassObject(resource.toURI(), c);
         } catch (URISyntaxException e) {
             throw new IllegalStateException("Unable to resolve class URI for " + c.getName(), e);
         }

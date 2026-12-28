@@ -28,6 +28,9 @@ They may change without notice and must not be referenced directly.
 === Value interface specification
 
 Value interfaces must belong to a non-empty package (they cannot sit in the default package).
+When Values compiles an implementation, its compiler may need the class resource for the value interface or one of its parents.
+The defining loader must then expose that interface's `.class` resource.
+A missing resource raises `ImplGenerationFailedException` naming the path. Generation can be retried once the resource is available.
 
 .Simple example
 [source,java]

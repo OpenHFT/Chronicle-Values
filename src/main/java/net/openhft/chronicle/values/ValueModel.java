@@ -49,6 +49,9 @@ public class ValueModel {
         protected Object computeValue(@NotNull Class<?> valueType) {
             try {
                 return CodeTemplate.createValueModel(valueType);
+            } catch (ImplGenerationFailedException generationFailure) {
+                // A loader can expose a missing class resource on a later attempt.
+                throw generationFailure;
             } catch (Exception e) {
                 return e;
             }
@@ -108,6 +111,8 @@ public class ValueModel {
      * value interface
      * @throws IllegalArgumentException if the given {@code valueType} is not a value interface or
      *                                  generation of the model failed
+     * @throws ImplGenerationFailedException if the compiler needs a class resource which the
+     *                                       defining loader cannot supply
      */
     public static ValueModel acquire(Class<?> valueType) {
         if (valueType.isInterface()) {
@@ -149,8 +154,11 @@ public class ValueModel {
         if (valueType.isInterface()) {
             if (CodeTemplate.NON_MODEL_TYPES.contains(valueType))
                 return false;
-            Object valueModelOrException = classValueModel.get(valueType);
-            return valueModelOrException instanceof ValueModel;
+            try {
+                return classValueModel.get(valueType) instanceof ValueModel;
+            } catch (ImplGenerationFailedException unavailable) {
+                return false;
+            }
         }
         return doSomethingForInterfaceOr(valueType, ValueModel::isValueInterfaceOrImplClass,
                 () -> false);
