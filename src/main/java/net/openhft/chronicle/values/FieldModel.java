@@ -85,6 +85,8 @@ public abstract class FieldModel {
         }
         Align align = m.getAnnotation(Align.class);
         if (align != null) {
+            checkAlignmentNotBelowDefault("@Align offset", align.offset());
+            checkAlignmentNotBelowDefault("@Align dontCross", align.dontCross());
             // if both specified
             if (align.offset() > 0 && align.dontCross() >= 0 && align.dontCross() % align.offset() != 0) {
                 throw new IllegalStateException(align + " dontCross alignment should be " +
@@ -92,6 +94,18 @@ public abstract class FieldModel {
             }
             setOffsetAlignmentExplicitly(align.offset());
             dontCrossAlignment = align.dontCross();
+        }
+    }
+
+    /**
+     * Rejects an alignment value below {@link Align#DEFAULT}. Only
+     * {@code DEFAULT} (-1), {@link Align#NO_ALIGNMENT} (0) and positive values
+     * are meaningful.
+     */
+    void checkAlignmentNotBelowDefault(String attribute, int alignment) {
+        if (alignment < Align.DEFAULT) {
+            throw new IllegalStateException(attribute + " " + alignment +
+                    " is not allowed, values less than -1 are invalid, field " + name);
         }
     }
 
@@ -151,11 +165,18 @@ public abstract class FieldModel {
 
     final int offsetAlignmentInBits() {
         int offset = offsetAlignmentInBytes();
-        return offset > 0 ? offset * 8 : 1;
+        return offset > 0 ? alignmentInBits(offset) : 1;
     }
 
     final int dontCrossAlignmentInBits() {
-        return dontCrossAlignmentInBytes() * 8;
+        return alignmentInBits(dontCrossAlignmentInBytes());
+    }
+
+    private int alignmentInBits(int bytes) {
+        if (bytes > Integer.MAX_VALUE / 8)
+            throw new IllegalStateException("Alignment of " + bytes
+                    + " bytes exceeds Integer.MAX_VALUE bits, field " + name);
+        return bytes * 8;
     }
 
     /**
@@ -187,8 +208,8 @@ public abstract class FieldModel {
         int offset = offsetAlignmentInBytes();
         int dontCross = dontCrossAlignmentInBytes();
         if (offset != 0 && dontCross % offset != 0) {
-            throw new IllegalStateException("offset alignment " + offset + "should be a multiple " +
-                    "of dontCross alignment " + dontCross + ", field " + name);
+            throw new IllegalStateException("dontCross alignment " + dontCross +
+                    " should be a multiple of offset alignment " + offset + ", field " + name);
         }
     }
 
