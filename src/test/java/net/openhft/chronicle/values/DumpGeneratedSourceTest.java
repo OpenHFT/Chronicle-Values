@@ -10,10 +10,11 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -72,19 +73,30 @@ public class DumpGeneratedSourceTest {
     }
 
     @Test
-    public void generatedSourceIsWrittenToDiskWhenDumping() throws IOException {
+    public void generatedSourceIsWrittenToDiskWhenDumping() throws Exception {
 
         final Path dumpDir = temporary.newFolder("generated-source").toPath();
-        System.setProperty(ValueModel.DUMP_SOURCE_FILES_PROPERTY, "true");
-        System.setProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY, dumpDir.toString());
-
-        // First use of DumpTestValue in this JVM: forces fresh generation via the
-        // dump-configured compiler, which writes the source to disk.
-        final DumpTestValue value = Values.newHeapInstance(DumpTestValue.class);
-        value.num(42);
-        value.size(1024L);
-        assertEquals(42, value.num());
-        assertEquals(1024L, value.size());
+        // javac can keep the dumped file mapped on Windows. End the compiler's lifetime
+        // before JUnit checks that it can delete the generated tree.
+        List<String> command = new ArrayList<>();
+        command.add(new File(System.getProperty("java.home"), "bin/java").getPath());
+        command.add("-Xmx512m");
+        if (!"1.8".equals(System.getProperty("java.specification.version"))) {
+            command.add("--add-opens=java.base/java.lang=ALL-UNNAMED");
+            command.add("--add-opens=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED");
+        }
+        command.add("-cp");
+        command.add(System.getProperty("java.class.path"));
+        command.add(DumpGeneratedSourceTest.class.getName());
+        command.add(dumpDir.toString());
+        Process compiler = new ProcessBuilder(command).inheritIO().start();
+        try {
+            assertTrue("source generation timed out", compiler.waitFor(60, TimeUnit.SECONDS));
+            assertEquals("source generation failed", 0, compiler.exitValue());
+        } finally {
+            if (compiler.isAlive())
+                compiler.destroyForcibly().waitFor(10, TimeUnit.SECONDS);
+        }
 
         try (Stream<Path> paths = Files.walk(dumpDir)) {
             final List<Path> javaFiles = paths
@@ -96,5 +108,18 @@ public class DumpGeneratedSourceTest {
                     .anyMatch(p -> p.getFileName().toString().contains("DumpTestValue"));
             assertTrue("expected a dumped source file for DumpTestValue, got " + javaFiles, forOurType);
         }
+    }
+
+    public static void main(String[] args) {
+        System.setProperty(ValueModel.DUMP_SOURCE_FILES_PROPERTY, "true");
+        System.setProperty(ValueModel.GENERATED_SOURCE_DIR_PROPERTY, args[0]);
+
+        // First use of DumpTestValue in this JVM: forces fresh generation via the
+        // dump-configured compiler, which writes the source to disk.
+        final DumpTestValue value = Values.newHeapInstance(DumpTestValue.class);
+        value.num(42);
+        value.size(1024L);
+        assertEquals(42, value.num());
+        assertEquals(1024L, value.size());
     }
 }
